@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}{{ section.name }} – {{ site_name }}{% endblock %}
+
+{% block content %}
+    <div class="card mb-4">
+        <div class="card-body">
+            <h1 class="card-title">
+                {{ section.name }}
+                {% if section.is_large %}<span class="badge bg-info">большая</span>{% endif %}
+            </h1>
+            <p class="card-text">
+                <strong>Конференция:</strong>
+                <a href="{{ section.conference.get_absolute_url }}">{{ section.conference.name }}</a>
+            </p>
+            <p class="card-text"><strong>Вместимость:</strong> {{ section.capacity }} докладов</p>
+            <p class="card-text"><strong>Свободно мест:</strong> {{ section.free_slots }}</p>
+            {% if section.image %}
+                <img src="{{ section.image.url }}" alt="{{ section.name }}" class="img-fluid mb-3">
+            {% else %}
+                <p class="text-muted">Изображение не загружено.</p>
+            {% endif %}
+            <a href="{% url 'talks:create' %}?section={{ section.pk }}" class="btn btn-primary">Подать доклад</a>
+        </div>
+    </div>
+    <h2 class="h4">Активные доклады</h2>
+    <ul class="list-group mb-3">
+        {% for talk in talks %}
+            <li class="list-group-item">
+                {{ talk.time_slot }} – <a href="{{ talk.get_absolute_url }}">{{ talk.title }}</a>
+                ({{ talk.author.name }})
+            </li>
+        {% empty %}
+            <li class="list-group-item">Докладов пока нет.</li>
+        {% endfor %}
+    </ul>
+    <a href="{% url 'sections:list' %}" class="btn btn-outline-secondary">← к списку секций</a>
+{% endblock %}

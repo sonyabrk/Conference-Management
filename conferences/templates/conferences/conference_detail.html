@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}{{ conference.name }} – {{ site_name }}{% endblock %}
+
+{% block content %}
+    <h1>{{ conference.name }}</h1>
+    <h2 class="h4 mt-4">Секции</h2>
+    {% for section in sections %}
+        {% include "sections/includes/section_card.html" %}
+    {% empty %}
+        <p>В конференции пока нет секций.</p>
+    {% endfor %}
+    <a href="{% url 'conferences:list' %}" class="btn btn-outline-secondary mt-3">← к списку конференций</a>
+{% endblock %}

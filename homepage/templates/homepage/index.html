@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Главная – {{ site_name }}{% endblock %}
+
+{% block content %}
+    <h1 class="display-5">Система управления конференциями</h1>
+    <p class="lead">Конференции, секции, авторы и заявки на доклады.</p>
+    <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="card"><div class="card-body">
+            Конференций: <strong>{{ conferences_count }}</strong>
+        </div></div></div>
+        <div class="col-md-3"><div class="card"><div class="card-body">
+            Секций: <strong>{{ sections_count }}</strong>
+        </div></div></div>
+        <div class="col-md-3"><div class="card"><div class="card-body">
+            Авторов: <strong>{{ authors_count }}</strong>
+        </div></div></div>
+        <div class="col-md-3"><div class="card"><div class="card-body">
+            Активных заявок: <strong>{{ active_talks_count }}</strong>
+        </div></div></div>
+    </div>
+    <a href="{% url 'sections:available' %}" class="btn btn-primary me-2">Найти свободную секцию</a>
+    <a href="{% url 'talks:create' %}" class="btn btn-secondary">Подать заявку</a>
+{% endblock %}

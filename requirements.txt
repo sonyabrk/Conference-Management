@@ -1,2 +1,6 @@
-pytest>=8.0
-flake8>=7.0
+Django==5.2.*
+Pillow
+Unidecode
+django-debug-toolbar
+pytest
+flake8

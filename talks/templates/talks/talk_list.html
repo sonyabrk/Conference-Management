@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Доклады – {{ site_name }}{% endblock %}
+
+{% block content %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>Доклады</h1>
+        <a href="{% url 'talks:create' %}" class="btn btn-primary">Подать заявку</a>
+    </div>
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    {% url 'talks:list' as reset_url %}
+    {% include "includes/filter_form.html" with reset_url=reset_url %}
+    <p>Найдено заявок: {{ page_obj.paginator.count }}</p>
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr><th>Время</th><th>Доклад</th><th>Автор</th><th>Секция</th><th>Конференция</th><th></th></tr>
+        </thead>
+        <tbody>
+            {% for talk in talks %}
+                <tr>
+                    <td>{{ talk.time_slot }}</td>
+                    <td><a href="{% url 'talks:detail' talk.id %}">{{ talk.title }}</a></td>
+                    <td><a href="{% url 'authors:detail' talk.author_id %}">{{ talk.author_name }}</a></td>
+                    <td><a href="{% url 'sections:detail' talk.section_slug %}">{{ talk.section_name }}</a></td>
+                    <td>{{ talk.conference_name }}</td>
+                    <td class="text-end">
+                        <a href="{% url 'talks:update' talk.id %}" class="btn btn-warning btn-sm">Редактировать</a>
+                        <form method="post" action="{% url 'talks:cancel' talk.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger btn-sm">Отменить</button>
+                        </form>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6">Заявки не найдены.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% include "includes/pagination.html" %}
+{% endblock %}

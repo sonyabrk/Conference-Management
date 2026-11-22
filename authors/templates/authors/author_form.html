@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Новый автор – {{ site_name }}{% endblock %}
+
+{% block content %}
+    <h1>Новый автор</h1>
+    <form method="post">
+        {% csrf_token %}
+        {% include "includes/form_fields.html" %}
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+        <a href="{% url 'authors:list' %}" class="btn btn-outline-secondary">Отмена</a>
+    </form>
+{% endblock %}

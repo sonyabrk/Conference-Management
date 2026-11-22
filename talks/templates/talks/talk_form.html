@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}{% if talk %}Редактирование заявки{% else %}Новая заявка{% endif %} – {{ site_name }}{% endblock %}
+
+{% block content %}
+    {% if talk %}
+        <h1>Редактирование заявки</h1>
+    {% else %}
+        <h1>Новая заявка на доклад</h1>
+    {% endif %}
+    <form method="post">
+        {% csrf_token %}
+        {% include "includes/form_fields.html" %}
+        <button type="submit" class="btn btn-primary">
+            {% if talk %}Сохранить изменения{% else %}Подать заявку{% endif %}
+        </button>
+        <a href="{% url 'talks:list' %}" class="btn btn-outline-secondary">Отмена</a>
+    </form>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Статистика – {{ site_name }}{% endblock %}
+
+{% block content %}
+    <h1>Статистика</h1>
+    <ul>
+        <li>Всего заявок: {{ totals.total }}</li>
+        <li>Активных: {{ totals.active }}</li>
+        <li>Отменённых: {{ totals.cancelled }}</li>
+        <li>Завершённых: {{ totals.completed }}</li>
+    </ul>
+
+    <h2 class="h4 mt-4">Секции</h2>
+    <table class="table table-striped">
+        <thead><tr><th>Секция</th><th>Конференция</th><th>Вместимость</th><th>Активных</th><th>Свободно</th></tr></thead>
+        <tbody>
+            {% for item in sections_stats %}
+                <tr>
+                    <td>{{ item.section_name }}</td>
+                    <td>{{ item.conference_name }}</td>
+                    <td>{{ item.capacity }}</td>
+                    <td>{{ item.active_talks }}</td>
+                    <td>{{ item.free_slots }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5">Секций пока нет.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h2 class="h4 mt-4">Авторы</h2>
+    <table class="table table-striped">
+        <thead><tr><th>Автор</th><th>Активных докладов</th></tr></thead>
+        <tbody>
+            {% for item in authors_stats %}
+                <tr>
+                    <td><a href="{% url 'authors:detail' item.id %}">{{ item.author_name }}</a></td>
+                    <td>{{ item.active_talks }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="2">Авторов пока нет.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

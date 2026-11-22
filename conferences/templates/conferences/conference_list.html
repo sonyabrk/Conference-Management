@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Конференции – {{ site_name }}{% endblock %}
+
+{% block content %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>Конференции</h1>
+        <a href="{% url 'conferences:create' %}" class="btn btn-primary">Добавить конференцию</a>
+    </div>
+    <p>Всего конференций: {{ conferences|length }}</p>
+    <ul class="list-group">
+        {% for conference in conferences %}
+            <li class="list-group-item d-flex justify-content-between">
+                <a href="{{ conference.get_absolute_url }}">{{ conference.name|default:"Без названия" }}</a>
+                <span class="badge bg-secondary">секций: {{ conference.sections_count }}</span>
+            </li>
+        {% empty %}
+            <li class="list-group-item">Конференции не найдены.</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

@@ -1,0 +1,15 @@
+<form method="get" class="row g-3 align-items-end filter-form mb-4">
+    {% for field in form %}
+        <div class="col-md-3">
+            {{ field.label_tag }}
+            {{ field }}
+            {% for error in field.errors %}
+                <div class="form-error">{{ error }}</div>
+            {% endfor %}
+        </div>
+    {% endfor %}
+    <div class="col-md-3">
+        <button type="submit" class="btn btn-primary">Применить</button>
+        <a href="{{ reset_url }}" class="btn btn-outline-secondary">Сбросить</a>
+    </div>
+</form>

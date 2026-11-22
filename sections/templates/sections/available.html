@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Свободные секции – {{ site_name }}{% endblock %}
+
+{% block content %}
+    <h1>Свободные секции</h1>
+    {% url 'sections:available' as reset_url %}
+    {% include "includes/filter_form.html" with reset_url=reset_url %}
+    {% if searched %}
+        <h2 class="h4">Тайм-слот: {{ time_slot }}</h2>
+        {% for section in sections %}
+            {% include "sections/includes/section_card.html" %}
+        {% empty %}
+            <p>На это время свободных секций нет.</p>
+        {% endfor %}
+    {% endif %}
+{% endblock %}

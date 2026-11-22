@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}{{ author.name }} – {{ site_name }}{% endblock %}
+
+{% block content %}
+    <h1>{{ author.name }}</h1>
+    <p>Организация: {{ author.organization|default:"не указана" }}</p>
+    <p>E-mail: {{ author.email|default:"не указан" }}</p>
+    <h2 class="h4">Доклады автора</h2>
+    <ul class="list-group mb-3">
+        {% for talk in talks %}
+            <li class="list-group-item d-flex justify-content-between">
+                <span>
+                    {{ talk.time_slot }} – <a href="{{ talk.get_absolute_url }}">{{ talk.title }}</a>
+                    ({{ talk.section.name }})
+                </span>
+                {% include "talks/includes/talk_status.html" %}
+            </li>
+        {% empty %}
+            <li class="list-group-item">У автора пока нет докладов.</li>
+        {% endfor %}
+    </ul>
+    <a href="{% url 'authors:list' %}" class="btn btn-outline-secondary">← к списку авторов</a>
+{% endblock %}

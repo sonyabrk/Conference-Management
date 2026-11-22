@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Новая конференция – {{ site_name }}{% endblock %}
+
+{% block content %}
+    <h1>Новая конференция</h1>
+    <form method="post">
+        {% csrf_token %}
+        {% include "includes/form_fields.html" %}
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+        <a href="{% url 'conferences:list' %}" class="btn btn-outline-secondary">Отмена</a>
+    </form>
+{% endblock %}

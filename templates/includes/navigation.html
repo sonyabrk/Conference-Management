@@ -1,0 +1,10 @@
+<nav class="container mb-4">
+    <ul class="nav nav-pills">
+        <li class="nav-item"><a class="nav-link" href="{% url 'homepage:index' %}">Главная</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'conferences:list' %}">Конференции</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'sections:list' %}">Секции ({{ sections_count }})</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'authors:list' %}">Авторы</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'talks:list' %}">Доклады</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'talks:statistics' %}">Статистика</a></li>
+    </ul>
+</nav>

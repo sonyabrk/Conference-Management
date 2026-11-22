@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Секции – {{ site_name }}{% endblock %}
+
+{% block content %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>Секции</h1>
+        <div>
+            <a href="{% url 'sections:available' %}" class="btn btn-outline-primary">Свободные на время</a>
+            <a href="{% url 'sections:create' %}" class="btn btn-primary">Добавить секцию</a>
+        </div>
+    </div>
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    {% url 'sections:list' as reset_url %}
+    {% include "includes/filter_form.html" with reset_url=reset_url %}
+    <p>Найдено секций: {{ sections|length }}</p>
+    {% for section in sections %}
+        {% include "sections/includes/section_card.html" %}
+    {% empty %}
+        <p>Секции не найдены.</p>
+    {% endfor %}
+{% endblock %}

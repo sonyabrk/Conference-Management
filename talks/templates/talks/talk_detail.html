@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}{{ talk.title }} – {{ site_name }}{% endblock %}
+
+{% block content %}
+    <div class="card">
+        <div class="card-body">
+            <h1 class="card-title">{{ talk.title }}</h1>
+            <p class="card-text"><strong>Автор:</strong> <a href="{{ talk.author.get_absolute_url }}">{{ talk.author.name }}</a></p>
+            <p class="card-text"><strong>Секция:</strong> <a href="{{ talk.section.get_absolute_url }}">{{ talk.section.name }}</a></p>
+            <p class="card-text"><strong>Конференция:</strong> {{ talk.section.conference.name }}</p>
+            <p class="card-text"><strong>Тайм-слот:</strong> {{ talk.time_slot }}</p>
+            <p class="card-text"><strong>Статус:</strong> {% include "talks/includes/talk_status.html" %}</p>
+            <a href="{% url 'talks:list' %}" class="btn btn-outline-secondary">← к списку докладов</a>
+        </div>
+    </div>
+{% endblock %}
