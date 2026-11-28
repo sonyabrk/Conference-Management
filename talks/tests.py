@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
@@ -12,11 +13,19 @@ from .utils import find_available_sections
 class BaseTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
+        cls.user = get_user_model().objects.create_user(
+            username="ivanov", password="pass12345"
+        )
         cls.conference = Conference.objects.create(name="PyConf")
         cls.section = Section.objects.create(
             name="Бэкенд", conference=cls.conference, capacity=2
         )
-        cls.author = Author.objects.create(name="Иванов И.И.")
+        cls.author = Author.objects.create(
+            name="Иванов И.И.", user=cls.user
+        )
+
+    def setUp(self):
+        self.client.force_login(self.user)
 
     def make_talk(self, time_slot="10:00", status=Talk.Status.ACTIVE):
         return Talk.objects.create(
@@ -30,7 +39,6 @@ class BaseTestCase(TestCase):
     def post_data(self, time_slot="10:00"):
         return {
             "section": self.section.pk,
-            "author": self.author.pk,
             "title": "Новый доклад",
             "time_slot": time_slot,
         }
@@ -79,13 +87,33 @@ class AvailabilityTests(BaseTestCase):
         self.assertNotIn(self.section, find_available_sections("12:00"))
 
 
-class ViewTests(BaseTestCase):
-    def test_create_talk(self):
+class CreateUpdateTests(BaseTestCase):
+    def test_create_talk_assigns_current_author(self):
         response = self.client.post(
             reverse("talks:create"), self.post_data()
         )
         self.assertRedirects(response, reverse("talks:list"))
-        self.assertEqual(Talk.objects.count(), 1)
+        self.assertEqual(Talk.objects.get().author, self.author)
+
+    def test_create_without_author_profile_is_rejected(self):
+        other = get_user_model().objects.create_user(
+            username="petrov", password="pass12345"
+        )
+        self.client.force_login(other)
+        response = self.client.post(
+            reverse("talks:create"), self.post_data()
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["form"].non_field_errors())
+        self.assertEqual(Talk.objects.count(), 0)
+
+    def test_anonymous_cannot_create(self):
+        self.client.logout()
+        response = self.client.post(
+            reverse("talks:create"), self.post_data()
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Talk.objects.count(), 0)
 
     def test_create_on_busy_slot_is_rejected(self):
         self.make_talk("10:00")
@@ -120,6 +148,13 @@ class ViewTests(BaseTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context["form"].non_field_errors())
 
+    def test_cancelled_talk_cannot_be_edited(self):
+        talk = self.make_talk(status=Talk.Status.CANCELLED)
+        response = self.client.get(reverse("talks:update", args=[talk.pk]))
+        self.assertEqual(response.status_code, 404)
+
+
+class ViewTests(BaseTestCase):
     def test_cancel_requires_post(self):
         talk = self.make_talk()
         url = reverse("talks:cancel", args=[talk.pk])
@@ -127,11 +162,6 @@ class ViewTests(BaseTestCase):
         self.client.post(url)
         talk.refresh_from_db()
         self.assertEqual(talk.status, Talk.Status.CANCELLED)
-
-    def test_cancelled_talk_cannot_be_edited(self):
-        talk = self.make_talk(status=Talk.Status.CANCELLED)
-        response = self.client.get(reverse("talks:update", args=[talk.pk]))
-        self.assertEqual(response.status_code, 404)
 
     def test_missing_talk_returns_404(self):
         response = self.client.get(reverse("talks:detail", args=[9999]))
@@ -141,6 +171,47 @@ class ViewTests(BaseTestCase):
         response = self.client.get(reverse("talks:list"), {"sort": "x"})
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context["error"])
+
+    def test_pagination_and_total(self):
+        big = Section.objects.create(
+            name="Большая", conference=self.conference, capacity=20
+        )
+        for i in range(7):
+            Talk.objects.create(
+                section=big,
+                author=self.author,
+                title=f"Доклад {i}",
+                time_slot=f"{8 + i:02d}:00",
+            )
+        url = reverse("talks:list")
+        first = self.client.get(url)
+        self.assertEqual(len(first.context["talks"]), 5)
+        self.assertEqual(first.context["total_talks"], 7)
+        self.assertTrue(first.context["is_paginated"])
+        second = self.client.get(url, {"page": 2})
+        self.assertEqual(len(second.context["talks"]), 2)
+        self.assertEqual(self.client.get(url, {"page": 99}).status_code, 404)
+
+    def test_titles_come_from_mixin(self):
+        talk = self.make_talk()
+        response = self.client.get(reverse("talks:list"))
+        self.assertEqual(response.context["title"], "Список докладов")
+        self.assertContains(response, "Список докладов – Конференции")
+        detail = self.client.get(reverse("talks:detail", args=[talk.pk]))
+        self.assertEqual(
+            detail.context["title"], f"Доклад № {talk.pk}"
+        )
+
+    def test_section_detail_by_slug(self):
+        response = self.client.get(self.section.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["section"], self.section)
+        self.assertEqual(response.context["title"], "Секция: Бэкенд")
+
+    def test_home_page(self):
+        response = self.client.get(reverse("homepage:index"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["conferences_count"], 1)
 
     def test_context_processor(self):
         response = self.client.get(reverse("sections:list"))

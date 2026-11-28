@@ -1,7 +1,9 @@
 from django.contrib import messages
 from django.db.models import Q
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
+from django.views.generic import DetailView
 
+from confmanager.utils import DataMixin
 from talks.utils import find_available_sections
 
 from .forms import SectionFilterForm, SectionForm, SlotSearchForm
@@ -52,14 +54,29 @@ def section_list(request):
     return render(request, "sections/section_list.html", context)
 
 
-def section_detail(request, slug):
-    section = get_object_or_404(
-        Section.objects.select_related("conference").with_free_slots(),
-        slug=slug,
-    )
-    talks = section.talks.active().select_related("author")
-    context = {"section": section, "talks": talks.order_by("time_slot")}
-    return render(request, "sections/section_detail.html", context)
+class SectionDetailView(DataMixin, DetailView):
+    model = Section
+    template_name = "sections/section_detail.html"
+    context_object_name = "section"
+    # Поиск объекта по slug, а не по первичному ключу.
+    slug_field = "slug"
+    slug_url_kwarg = "slug"
+
+    def get_queryset(self):
+        return Section.objects.select_related("conference").with_free_slots()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        talks = (
+            self.object.talks.active()
+            .select_related("author")
+            .order_by("time_slot")
+        )
+        return self.get_mixin_context(
+            context,
+            talks=talks,
+            title=f"Секция: {self.object.name}",
+        )
 
 
 def section_available(request):
@@ -87,5 +104,9 @@ def section_create(request):
             messages.success(request, "Секция добавлена.")
             return redirect(section)
     else:
-        form = SectionForm()
+        initial = {}
+        conference_id = request.GET.get("conference", "")
+        if conference_id.isdigit():
+            initial["conference"] = int(conference_id)
+        form = SectionForm(initial=initial)
     return render(request, "sections/section_form.html", {"form": form})

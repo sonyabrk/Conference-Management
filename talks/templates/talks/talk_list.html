@@ -1,16 +1,17 @@
 {% extends "base.html" %}
 
-{% block title %}Доклады – {{ site_name }}{% endblock %}
-
 {% block content %}
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1>Доклады</h1>
+        <div>
+            <h1>{{ title }}</h1>
+            <p class="text-muted mb-0">{{ page_description }}</p>
+        </div>
         <a href="{% url 'talks:create' %}" class="btn btn-primary">Подать заявку</a>
     </div>
     {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
     {% url 'talks:list' as reset_url %}
     {% include "includes/filter_form.html" with reset_url=reset_url %}
-    <p>Найдено заявок: {{ page_obj.paginator.count }}</p>
+    <p>Всего активных заявок по выбранным условиям: {{ total_talks }}</p>
     <table class="table table-striped align-middle">
         <thead>
             <tr><th>Время</th><th>Доклад</th><th>Автор</th><th>Секция</th><th>Конференция</th><th></th></tr>
@@ -32,7 +33,7 @@
                     </td>
                 </tr>
             {% empty %}
-                <tr><td colspan="6">Заявки не найдены.</td></tr>
+                <tr><td colspan="6">Активных заявок нет.</td></tr>
             {% endfor %}
         </tbody>
     </table>

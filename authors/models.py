@@ -1,6 +1,7 @@
 from django.db import models
 from django.db.models import Count, Q
 from django.urls import reverse
+from django.conf import settings
 
 from talks.choices import TalkStatus
 
@@ -24,6 +25,15 @@ class Author(models.Model):
     email = models.EmailField("Электронная почта", blank=True)
     organization = models.CharField(
         "Организация", max_length=200, blank=True
+    )
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="author_profile",
+        verbose_name="Учётная запись",
+        help_text="Пользователь, от имени которого подаются доклады.",
     )
 
     objects = AuthorManager()

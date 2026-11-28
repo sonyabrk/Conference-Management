@@ -23,6 +23,12 @@ class AuthorAdmin(admin.ModelAdmin):
     ordering = ("name",)
     list_per_page = 20
     inlines = [TalkInline]
+    list_display = (
+        "id", "name", "email", "organization", "user",
+        "active_talks_count",
+    )
+    list_select_related = ("user",)
+    autocomplete_fields = ("user",)
 
     def get_queryset(self, request):
         return super().get_queryset(request).with_talk_counts()

@@ -8,5 +8,5 @@ urlpatterns = [
     path("", views.section_list, name="list"),
     path("create/", views.section_create, name="create"),
     path("available/", views.section_available, name="available"),
-    path("<slug:slug>/", views.section_detail, name="detail"),
+    path("<slug:slug>/", views.SectionDetailView.as_view(), name="detail"),
 ]

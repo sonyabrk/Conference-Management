@@ -5,6 +5,7 @@
 {% block content %}
     <h1>{{ conference.name }}</h1>
     <h2 class="h4 mt-4">Секции</h2>
+    <a href="{% url 'sections:create' %}?conference={{ conference.pk }}" class="btn btn-primary btn-sm mb-3">Добавить секцию</a>
     {% for section in sections %}
         {% include "sections/includes/section_card.html" %}
     {% empty %}

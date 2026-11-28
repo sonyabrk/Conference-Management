@@ -4,7 +4,7 @@
             <a href="{{ section.get_absolute_url }}">{{ section.name|default:"Без названия" }}</a>
             {% if section.is_large %}<span class="badge bg-info">большая</span>{% endif %}
         </h2>
-        <p class="card-text mb-1">Конференция: {{ section.conference.name }}</p>
+        <p class="card-text mb-1">Входит в конференцию: {{ section.conference.name }}</p>
         <p class="card-text mb-2">Вместимость: {{ section.capacity }}, свободно мест: {{ section.free_slots }}</p>
         <a href="{{ section.get_absolute_url }}" class="btn btn-primary btn-sm">Подробнее</a>
     </div>

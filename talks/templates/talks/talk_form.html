@@ -1,12 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}{% if talk %}Редактирование заявки{% else %}Новая заявка{% endif %} – {{ site_name }}{% endblock %}
-
 {% block content %}
+    <h1>{{ title }}</h1>
     {% if talk %}
-        <h1>Редактирование заявки</h1>
+        <p class="text-muted">Автор: {{ talk.author.name }}</p>
     {% else %}
-        <h1>Новая заявка на доклад</h1>
+        <p class="text-muted">Автор определяется по вашей учётной записи.</p>
     {% endif %}
     <form method="post">
         {% csrf_token %}

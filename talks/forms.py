@@ -7,23 +7,37 @@ from .models import Talk
 from .validators import validate_time_slot
 
 
+class SectionChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return f"{obj.conference.name} — {obj.name}"
+
+
+def section_queryset():
+    return Section.objects.select_related("conference").order_by(
+        "conference__name", "name"
+    )
+
+
 class TalkForm(forms.ModelForm):
+    section = SectionChoiceField(
+        queryset=section_queryset(),
+        label="Секция",
+        help_text="Секция выбирается внутри её конференции.",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+
     class Meta:
         model = Talk
-        fields = ["section", "author", "title", "time_slot"]
+        # Автор назначается в представлении по текущему пользователю.
+        fields = ["section", "title", "time_slot"]
         labels = {
-            "section": "Секция",
-            "author": "Автор",
             "title": "Название доклада",
             "time_slot": "Тайм-слот",
         }
         help_texts = {
-            "section": "Выберите секцию для доклада.",
             "time_slot": "Время начала в формате ЧЧ:ММ, например 10:00.",
         }
         widgets = {
-            "section": forms.Select(attrs={"class": "form-select"}),
-            "author": forms.Select(attrs={"class": "form-select"}),
             "title": forms.TextInput(attrs={"class": "form-control"}),
             "time_slot": forms.TextInput(
                 attrs={"class": "form-control", "placeholder": "10:00"}
@@ -46,8 +60,8 @@ class TalkFilterForm(forms.Form):
             attrs={"class": "form-control", "placeholder": "10:00"}
         ),
     )
-    section = forms.ModelChoiceField(
-        queryset=Section.objects.order_by("name"),
+    section = SectionChoiceField(
+        queryset=section_queryset(),
         required=False,
         label="Секция",
         empty_label="Все секции",
