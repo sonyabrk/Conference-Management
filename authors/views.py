@@ -17,6 +17,7 @@ def author_detail(request, author_id):
     context = {"author": author, "talks": talks}
     return render(request, "authors/author_detail.html", context)
 
+
 @login_required
 def author_create(request):
     if request.method == "POST":
