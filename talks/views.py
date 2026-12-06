@@ -1,4 +1,6 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Count, F, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
@@ -21,53 +23,47 @@ from .utils import check_talk_rules
 SORT_FIELDS = {
     "slot": "time_slot",
     "section": "section__name",
-    "author": "author__name",
     "title": "title",
 }
 
 
-class TalkListView(DataMixin, ListView):
+class TalkListView(LoginRequiredMixin, DataMixin, ListView):
     model = Talk
     template_name = "talks/talk_list.html"
     context_object_name = "talks"
-    # Пустой результат фильтра — не 404, а сообщение в шаблоне.
     allow_empty = True
-    title_page = "Список докладов"
+    title_page = "Мои доклады"
     extra_context = {
-        "page_description": "Просмотр и фильтрация активных заявок",
+        "page_description": "Ваши активные заявки на доклады",
     }
 
     def get_queryset(self):
-        """Активные заявки с учётом фильтров и сортировки."""
         self.filter_form = TalkFilterForm(self.request.GET or None)
         self.filter_valid = (
             self.filter_form.is_bound and self.filter_form.is_valid()
         )
-        time_slot = section_id = author_id = None
+        time_slot = section_id = None
         sort = "slot"
 
         if self.filter_valid:
             data = self.filter_form.cleaned_data
             time_slot = data.get("time_slot")
             section = data.get("section")
-            author = data.get("author")
             section_id = section.pk if section else None
-            author_id = author.pk if author else None
             sort = data.get("sort") or "slot"
 
-        talks = Talk.objects.active()
+        talks = Talk.objects.active().filter(
+            author__user=self.request.user
+        )
         if time_slot:
             talks = talks.for_slot(time_slot)
         if section_id:
             talks = talks.filter(section_id=section_id)
-        if author_id:
-            talks = talks.filter(author_id=author_id)
 
         talks = talks.annotate(
             section_name=F("section__name"),
             section_slug=F("section__slug"),
             conference_name=F("section__conference__name"),
-            author_name=F("author__name"),
         )
         sort_field = SORT_FIELDS.get(sort, "time_slot")
         return talks.order_by(sort_field, "id").values(
@@ -77,14 +73,11 @@ class TalkListView(DataMixin, ListView):
             "section_name",
             "section_slug",
             "conference_name",
-            "author_id",
-            "author_name",
         )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["form"] = self.filter_form
-        # Общее число записей по фильтрам (не только текущая страница).
         context["total_talks"] = context["paginator"].count
         if self.filter_form.is_bound and not self.filter_valid:
             context["error"] = "Проверьте введённые значения фильтров."
@@ -93,14 +86,16 @@ class TalkListView(DataMixin, ListView):
         return context
 
 
-class TalkDetailView(DataMixin, DetailView):
+class TalkDetailView(LoginRequiredMixin, DataMixin, DetailView):
     model = Talk
     template_name = "talks/talk_detail.html"
     context_object_name = "talk"
     pk_url_kwarg = "talk_id"
 
     def get_queryset(self):
-        return Talk.objects.select_related("section__conference", "author")
+        return Talk.objects.filter(
+            author__user=self.request.user
+        ).select_related("section__conference", "author")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -110,7 +105,7 @@ class TalkDetailView(DataMixin, DetailView):
         )
 
 
-class TalkCreateView(DataMixin, CreateView):
+class TalkCreateView(LoginRequiredMixin, DataMixin, CreateView):
     model = Talk
     form_class = TalkForm
     template_name = "talks/talk_form.html"
@@ -125,30 +120,15 @@ class TalkCreateView(DataMixin, CreateView):
             initial["section"] = int(section_id)
         return initial
 
-    def get_current_author(self):
-        user = self.request.user
-        if not user.is_authenticated:
-            return None
-        return Author.objects.filter(user=user).first()
-
     def form_valid(self, form):
-        author = self.get_current_author()
-        if author is None:
-            form.add_error(
-                None,
-                "Для вашей учётной записи не создан профиль автора. "
-                "Обратитесь к администратору.",
-            )
-            return self.form_invalid(form)
+        form.instance.author = Author.objects.for_user(self.request.user)
         if not check_talk_rules(form):
             return self.form_invalid(form)
-        # Автор определяется на сервере и не приходит из формы.
-        form.instance.author = author
         messages.success(self.request, "Заявка на доклад создана.")
         return super().form_valid(form)
 
 
-class TalkUpdateView(DataMixin, UpdateView):
+class TalkUpdateView(LoginRequiredMixin, DataMixin, UpdateView):
     model = Talk
     form_class = TalkForm
     template_name = "talks/talk_form.html"
@@ -158,20 +138,25 @@ class TalkUpdateView(DataMixin, UpdateView):
     title_page = "Редактирование заявки"
 
     def get_queryset(self):
-        # Редактировать можно только активные заявки.
-        return Talk.objects.active().select_related("author", "section")
+        return Talk.objects.active().filter(
+            author__user=self.request.user
+        ).select_related("author", "section")
 
     def form_valid(self, form):
-        # Текущая заявка исключается из проверки занятости.
         if not check_talk_rules(form, self.object):
             return self.form_invalid(form)
         messages.success(self.request, "Изменения сохранены.")
         return super().form_valid(form)
 
 
+@login_required
 @require_POST
 def talk_cancel(request, talk_id):
-    talk = get_object_or_404(Talk.objects.active(), pk=talk_id)
+    talk = get_object_or_404(
+        Talk.objects.active(),
+        pk=talk_id,
+        author__user=request.user,
+    )
     talk.cancel()
     messages.success(request, "Заявка отменена.")
     return redirect("talks:list")

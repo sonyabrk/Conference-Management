@@ -1,6 +1,5 @@
 from django import forms
 
-from authors.models import Author
 from sections.models import Section
 
 from .models import Talk
@@ -67,20 +66,12 @@ class TalkFilterForm(forms.Form):
         empty_label="Все секции",
         widget=forms.Select(attrs={"class": "form-select"}),
     )
-    author = forms.ModelChoiceField(
-        queryset=Author.objects.order_by("name"),
-        required=False,
-        label="Автор",
-        empty_label="Все авторы",
-        widget=forms.Select(attrs={"class": "form-select"}),
-    )
     sort = forms.ChoiceField(
         required=False,
         label="Сортировка",
         choices=[
             ("slot", "По времени"),
             ("section", "По секции"),
-            ("author", "По автору"),
             ("title", "По названию"),
         ],
         widget=forms.Select(attrs={"class": "form-select"}),

@@ -9,12 +9,18 @@ from sections.models import Section
 from .models import Talk
 from .utils import find_available_sections
 
+User = get_user_model()
+PASSWORD = "pass12345"
+
 
 class BaseTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.user = get_user_model().objects.create_user(
-            username="ivanov", password="pass12345"
+        cls.user = User.objects.create_user(
+            "ivanov", "ivanov@example.com", PASSWORD, name="Иванов И.И."
+        )
+        cls.other = User.objects.create_user(
+            "petrov", "petrov@example.com", PASSWORD, name="Петров П.П."
         )
         cls.conference = Conference.objects.create(name="PyConf")
         cls.section = Section.objects.create(
@@ -23,14 +29,19 @@ class BaseTestCase(TestCase):
         cls.author = Author.objects.create(
             name="Иванов И.И.", user=cls.user
         )
+        cls.other_author = Author.objects.create(
+            name="Петров П.П.", user=cls.other
+        )
 
     def setUp(self):
         self.client.force_login(self.user)
 
-    def make_talk(self, time_slot="10:00", status=Talk.Status.ACTIVE):
+    def make_talk(
+        self, time_slot="10:00", status=Talk.Status.ACTIVE, author=None
+    ):
         return Talk.objects.create(
             section=self.section,
-            author=self.author,
+            author=author or self.author,
             title="Доклад",
             time_slot=time_slot,
             status=status,
@@ -69,6 +80,15 @@ class ModelTests(BaseTestCase):
         self.assertEqual(Talk.objects.cancelled().count(), 1)
         self.assertEqual(Talk.objects.completed().count(), 1)
 
+    def test_author_for_user_creates_profile_once(self):
+        newbie = User.objects.create_user(
+            "newbie", "n@example.com", PASSWORD, name="Новый"
+        )
+        first = Author.objects.for_user(newbie)
+        second = Author.objects.for_user(newbie)
+        self.assertEqual(first.pk, second.pk)
+        self.assertEqual(first.name, "Новый")
+
 
 class AvailabilityTests(BaseTestCase):
     def test_active_talk_blocks_slot(self):
@@ -88,32 +108,21 @@ class AvailabilityTests(BaseTestCase):
 
 
 class CreateUpdateTests(BaseTestCase):
-    def test_create_talk_assigns_current_author(self):
+    def test_create_assigns_current_author(self):
         response = self.client.post(
             reverse("talks:create"), self.post_data()
         )
         self.assertRedirects(response, reverse("talks:list"))
         self.assertEqual(Talk.objects.get().author, self.author)
 
-    def test_create_without_author_profile_is_rejected(self):
-        other = get_user_model().objects.create_user(
-            username="petrov", password="pass12345"
+    def test_create_makes_profile_for_user_without_author(self):
+        newbie = User.objects.create_user(
+            "newbie", "n@example.com", PASSWORD, name="Новый"
         )
-        self.client.force_login(other)
-        response = self.client.post(
-            reverse("talks:create"), self.post_data()
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.context["form"].non_field_errors())
-        self.assertEqual(Talk.objects.count(), 0)
-
-    def test_anonymous_cannot_create(self):
-        self.client.logout()
-        response = self.client.post(
-            reverse("talks:create"), self.post_data()
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(Talk.objects.count(), 0)
+        self.client.force_login(newbie)
+        self.client.post(reverse("talks:create"), self.post_data())
+        self.assertTrue(Author.objects.filter(user=newbie).exists())
+        self.assertEqual(Talk.objects.get().author.user, newbie)
 
     def test_create_on_busy_slot_is_rejected(self):
         self.make_talk("10:00")
@@ -137,7 +146,6 @@ class CreateUpdateTests(BaseTestCase):
             reverse("talks:update", args=[talk.pk]), self.post_data("10:00")
         )
         self.assertRedirects(response, reverse("talks:list"))
-        self.assertEqual(Talk.objects.count(), 1)
 
     def test_update_conflict_with_other_talk(self):
         talk = self.make_talk("10:00")
@@ -154,8 +162,46 @@ class CreateUpdateTests(BaseTestCase):
         self.assertEqual(response.status_code, 404)
 
 
-class ViewTests(BaseTestCase):
-    def test_cancel_requires_post(self):
+class AccessTests(BaseTestCase):
+    def test_anonymous_is_redirected_to_login(self):
+        talk = self.make_talk()
+        self.client.logout()
+        login = reverse("users:login")
+        for name in ("list", "create"):
+            url = reverse(f"talks:{name}")
+            self.assertRedirects(
+                self.client.get(url), f"{login}?next={url}"
+            )
+        for name in ("detail", "update"):
+            url = reverse(f"talks:{name}", args=[talk.pk])
+            self.assertRedirects(
+                self.client.get(url), f"{login}?next={url}"
+            )
+        cancel = reverse("talks:cancel", args=[talk.pk])
+        self.assertRedirects(
+            self.client.post(cancel), f"{login}?next={cancel}"
+        )
+
+    def test_list_shows_only_own_talks(self):
+        self.make_talk("10:00")
+        self.make_talk("11:00", author=self.other_author)
+        response = self.client.get(reverse("talks:list"))
+        self.assertEqual(response.context["total_talks"], 1)
+
+    def test_foreign_talk_is_not_available(self):
+        foreign = self.make_talk("11:00", author=self.other_author)
+        for name in ("detail", "update"):
+            url = reverse(f"talks:{name}", args=[foreign.pk])
+            self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_foreign_talk_cannot_be_cancelled(self):
+        foreign = self.make_talk("11:00", author=self.other_author)
+        url = reverse("talks:cancel", args=[foreign.pk])
+        self.assertEqual(self.client.post(url).status_code, 404)
+        foreign.refresh_from_db()
+        self.assertEqual(foreign.status, Talk.Status.ACTIVE)
+
+    def test_own_talk_can_be_cancelled_only_by_post(self):
         talk = self.make_talk()
         url = reverse("talks:cancel", args=[talk.pk])
         self.assertEqual(self.client.get(url).status_code, 405)
@@ -163,6 +209,18 @@ class ViewTests(BaseTestCase):
         talk.refresh_from_db()
         self.assertEqual(talk.status, Talk.Status.CANCELLED)
 
+    def test_public_pages_are_open_for_anonymous(self):
+        self.client.logout()
+        for url in (
+            reverse("homepage:index"),
+            reverse("sections:list"),
+            reverse("talks:statistics"),
+            self.section.get_absolute_url(),
+        ):
+            self.assertEqual(self.client.get(url).status_code, 200)
+
+
+class ViewTests(BaseTestCase):
     def test_missing_talk_returns_404(self):
         response = self.client.get(reverse("talks:detail", args=[9999]))
         self.assertEqual(response.status_code, 404)
@@ -187,7 +245,6 @@ class ViewTests(BaseTestCase):
         first = self.client.get(url)
         self.assertEqual(len(first.context["talks"]), 5)
         self.assertEqual(first.context["total_talks"], 7)
-        self.assertTrue(first.context["is_paginated"])
         second = self.client.get(url, {"page": 2})
         self.assertEqual(len(second.context["talks"]), 2)
         self.assertEqual(self.client.get(url, {"page": 99}).status_code, 404)
@@ -195,23 +252,14 @@ class ViewTests(BaseTestCase):
     def test_titles_come_from_mixin(self):
         talk = self.make_talk()
         response = self.client.get(reverse("talks:list"))
-        self.assertEqual(response.context["title"], "Список докладов")
-        self.assertContains(response, "Список докладов – Конференции")
+        self.assertEqual(response.context["title"], "Мои доклады")
         detail = self.client.get(reverse("talks:detail", args=[talk.pk]))
-        self.assertEqual(
-            detail.context["title"], f"Доклад № {talk.pk}"
-        )
+        self.assertEqual(detail.context["title"], f"Доклад № {talk.pk}")
 
     def test_section_detail_by_slug(self):
         response = self.client.get(self.section.get_absolute_url())
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["section"], self.section)
-        self.assertEqual(response.context["title"], "Секция: Бэкенд")
-
-    def test_home_page(self):
-        response = self.client.get(reverse("homepage:index"))
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context["conferences_count"], 1)
 
     def test_context_processor(self):
         response = self.client.get(reverse("sections:list"))

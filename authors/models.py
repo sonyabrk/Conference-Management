@@ -15,6 +15,16 @@ class AuthorQuerySet(models.QuerySet):
             ),
         )
 
+    def for_user(self, user):
+        author, _ = self.get_or_create(
+            user=user,
+            defaults={
+                "name": user.name or user.username,
+                "email": user.email,
+            },
+        )
+        return author
+
 
 class AuthorManager(models.Manager.from_queryset(AuthorQuerySet)):
     pass

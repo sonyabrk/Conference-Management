@@ -11,17 +11,16 @@
     {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
     {% url 'talks:list' as reset_url %}
     {% include "includes/filter_form.html" with reset_url=reset_url %}
-    <p>Всего активных заявок по выбранным условиям: {{ total_talks }}</p>
+    <p>Всего ваших активных заявок по выбранным условиям: {{ total_talks }}</p>
     <table class="table table-striped align-middle">
         <thead>
-            <tr><th>Время</th><th>Доклад</th><th>Автор</th><th>Секция</th><th>Конференция</th><th></th></tr>
+            <tr><th>Время</th><th>Доклад</th><th>Секция</th><th>Конференция</th><th></th></tr>
         </thead>
         <tbody>
             {% for talk in talks %}
                 <tr>
                     <td>{{ talk.time_slot }}</td>
                     <td><a href="{% url 'talks:detail' talk.id %}">{{ talk.title }}</a></td>
-                    <td><a href="{% url 'authors:detail' talk.author_id %}">{{ talk.author_name }}</a></td>
                     <td><a href="{% url 'sections:detail' talk.section_slug %}">{{ talk.section_name }}</a></td>
                     <td>{{ talk.conference_name }}</td>
                     <td class="text-end">
@@ -33,7 +32,7 @@
                     </td>
                 </tr>
             {% empty %}
-                <tr><td colspan="6">Активных заявок нет.</td></tr>
+                <tr><td colspan="5">У вас пока нет активных заявок.</td></tr>
             {% endfor %}
         </tbody>
     </table>

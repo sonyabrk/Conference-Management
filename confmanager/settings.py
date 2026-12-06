@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "sections",
     "authors",
     "talks",
+    "users",
     "debug_toolbar",
 ]
 
@@ -67,6 +68,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "sections.context_processors.section_context",
+                "users.context_processors.navigation_context",
             ],
         },
     },
@@ -131,3 +133,13 @@ INTERNAL_IPS = ["127.0.0.1"]
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+AUTH_USER_MODEL = "users.User"
+
+LOGIN_URL = "users:login"
+LOGIN_REDIRECT_URL = "homepage:index"
+LOGOUT_REDIRECT_URL = "homepage:index"
+
+EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
+EMAIL_FILE_PATH = BASE_DIR / "sent_emails"
+DEFAULT_FROM_EMAIL = "conferences@example.com"

@@ -10,6 +10,7 @@ urlpatterns = [
     path("sections/", include("sections.urls")),
     path("authors/", include("authors.urls")),
     path("talks/", include("talks.urls")),
+    path("users/", include("users.urls")),
 ]
 
 handler404 = "homepage.views.page_not_found"

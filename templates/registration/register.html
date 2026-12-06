@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Регистрация – {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6 col-lg-5">
+        <h1 class="h3 mb-4">Регистрация</h1>
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+            {% include "includes/form_fields.html" %}
+            <button type="submit" class="btn btn-primary">Зарегистрироваться</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

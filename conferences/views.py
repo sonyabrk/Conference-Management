@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
+from django.contrib.auth.decorators import login_required
 
 from .forms import ConferenceForm
 from .models import Conference
@@ -28,6 +29,7 @@ def conference_detail(request, conference_id):
     return render(request, "conferences/conference_detail.html", context)
 
 
+@login_required
 def conference_create(request):
     if request.method == "POST":
         form = ConferenceForm(request.POST)

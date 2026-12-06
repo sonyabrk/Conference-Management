@@ -58,6 +58,9 @@ class Talk(models.Model):
         ordering = ["time_slot", "pk"]
         verbose_name = "Заявка на доклад"
         verbose_name_plural = "Заявки на доклады"
+        permissions = [
+            ("cancel_talk", "Может отменять любые заявки"),
+        ]
 
     def __str__(self):
         return f"{self.title} — {self.author} ({self.time_slot})"
