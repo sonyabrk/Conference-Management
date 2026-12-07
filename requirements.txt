@@ -4,3 +4,4 @@ Unidecode
 django-debug-toolbar
 pytest
 flake8
+pytest-django
