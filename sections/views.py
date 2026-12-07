@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.db.models import Q
 from django.shortcuts import redirect, render
 from django.views.generic import DetailView
+from django.contrib.auth.decorators import login_required
 
 from confmanager.utils import DataMixin
 from talks.utils import find_available_sections
@@ -96,6 +97,7 @@ def section_available(request):
     return render(request, "sections/available.html", context)
 
 
+@login_required
 def section_create(request):
     if request.method == "POST":
         form = SectionForm(request.POST, request.FILES)

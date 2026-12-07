@@ -18,7 +18,6 @@ from sections.models import Section
 
 from .forms import TalkFilterForm, TalkForm
 from .models import Talk
-from .utils import check_talk_rules
 
 SORT_FIELDS = {
     "slot": "time_slot",
@@ -122,8 +121,6 @@ class TalkCreateView(LoginRequiredMixin, DataMixin, CreateView):
 
     def form_valid(self, form):
         form.instance.author = Author.objects.for_user(self.request.user)
-        if not check_talk_rules(form):
-            return self.form_invalid(form)
         messages.success(self.request, "Заявка на доклад создана.")
         return super().form_valid(form)
 
@@ -143,8 +140,6 @@ class TalkUpdateView(LoginRequiredMixin, DataMixin, UpdateView):
         ).select_related("author", "section")
 
     def form_valid(self, form):
-        if not check_talk_rules(form, self.object):
-            return self.form_invalid(form)
         messages.success(self.request, "Изменения сохранены.")
         return super().form_valid(form)
 

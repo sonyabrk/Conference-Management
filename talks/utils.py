@@ -22,21 +22,6 @@ def section_is_full(section, exclude_pk=None):
     return talks.count() >= section.capacity
 
 
-def check_talk_rules(form, talk=None):
-    """Проверить правила секции; ошибки добавляются в форму."""
-    section = form.cleaned_data["section"]
-    time_slot = form.cleaned_data["time_slot"]
-    exclude_pk = talk.pk if talk else None
-    is_ok = True
-    if slot_is_taken(section, time_slot, exclude_pk):
-        form.add_error(None, "Секция уже занята на выбранное время.")
-        is_ok = False
-    if section_is_full(section, exclude_pk):
-        form.add_error(None, "В секции не осталось свободных мест.")
-        is_ok = False
-    return is_ok
-
-
 def find_available_sections(time_slot):
     """Секции, свободные на тайм-слот и имеющие свободные места."""
     busy_ids = (

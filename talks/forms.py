@@ -5,6 +5,8 @@ from sections.models import Section
 from .models import Talk
 from .validators import validate_time_slot
 
+from .utils import section_is_full, slot_is_taken
+
 
 class SectionChoiceField(forms.ModelChoiceField):
     def label_from_instance(self, obj):
@@ -27,7 +29,6 @@ class TalkForm(forms.ModelForm):
 
     class Meta:
         model = Talk
-        # Автор назначается в представлении по текущему пользователю.
         fields = ["section", "title", "time_slot"]
         labels = {
             "title": "Название доклада",
@@ -48,6 +49,21 @@ class TalkForm(forms.ModelForm):
         if len(value) == 4 and value[1] == ":":
             value = f"0{value}"
         return value
+
+    def clean(self):
+        cleaned_data = super().clean()
+        section = cleaned_data.get("section")
+        time_slot = cleaned_data.get("time_slot")
+        if section and time_slot:
+            exclude_pk = self.instance.pk
+            errors = []
+            if slot_is_taken(section, time_slot, exclude_pk):
+                errors.append("Секция уже занята на выбранное время.")
+            if section_is_full(section, exclude_pk):
+                errors.append("В секции не осталось свободных мест.")
+            if errors:
+                raise forms.ValidationError(errors)
+        return cleaned_data
 
 
 class TalkFilterForm(forms.Form):
